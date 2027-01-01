@@ -1,0 +1,41 @@
+name: 打出中文 APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 解压汉化源码
+        run: unzip -q src.zip -d app_src
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: 编译 release APK
+        run: |
+          cd app_src
+          flutter pub get
+          flutter gen-l10n
+          flutter build apk --release
+
+      - name: 整理产物
+        run: cp app_src/build/app/outputs/flutter-apk/app-release.apk PerfMTK-Manager-zh.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PerfMTK-Manager-中文APK
+          path: PerfMTK-Manager-zh.apk
+          if-no-files-found: error
